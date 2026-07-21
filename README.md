@@ -34,7 +34,7 @@ Además:
 Requisitos: Node.js 20 o superior y conexión a internet (el runtime de Python se descarga de CDN la primera vez).
 
 ```bash
-git clone https://github.com/TU_USUARIO/visual-panda.git
+git clone https://github.com/Pedro-Sarmiento/visual-panda.git
 cd visual-panda
 npm install
 npm run dev
