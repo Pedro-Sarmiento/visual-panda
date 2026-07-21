@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   Bar,
   BarChart,
@@ -53,7 +53,7 @@ export default function ChartPanel({ data }: { data: PipelineResult }) {
   const x = data.columns.includes(xCol) ? xCol : data.columns[0] ?? "";
   const y = numericColumns.includes(yCol) ? yCol : numericColumns[0] ?? "";
 
-  const chartData = useMemo(() => {
+  const chartData = (() => {
     if (!y) return [];
     const xi = data.columns.indexOf(x);
     const yi = data.columns.indexOf(y);
@@ -66,7 +66,7 @@ export default function ChartPanel({ data }: { data: PipelineResult }) {
     return data.rows
       .filter((r) => typeof r[yi] === "number")
       .map((r) => ({ name: String(r[xi] ?? "—"), valor: r[yi] as number }));
-  }, [data, type, x, y]);
+  })();
 
   if (numericColumns.length === 0) {
     return (

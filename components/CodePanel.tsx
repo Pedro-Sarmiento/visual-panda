@@ -24,7 +24,7 @@ export default function CodePanel({ steps, fileName }: { steps: Step[]; fileName
           onClick={copy}
           className="rounded px-2 py-1 text-xs text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
         >
-          {copied ? "Copiado ✓" : "Copiar"}
+          {copied ? "Copiado" : "Copiar"}
         </button>
       </div>
       <pre className="overflow-x-auto p-3 font-mono text-xs leading-relaxed text-emerald-200/90">

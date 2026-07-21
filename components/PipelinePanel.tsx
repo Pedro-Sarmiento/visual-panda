@@ -117,7 +117,7 @@ export default function PipelinePanel({
               onClick={onSaveRecipe}
               className="text-xs text-slate-500 underline-offset-2 hover:text-emerald-300 hover:underline"
             >
-              💾 Guardar receta
+              Guardar receta
             </button>
           </>
         )}
@@ -126,7 +126,7 @@ export default function PipelinePanel({
           onClick={() => recipeInputRef.current?.click()}
           className="text-xs text-slate-500 underline-offset-2 hover:text-emerald-300 hover:underline"
         >
-          📂 Cargar receta
+          Cargar receta
         </button>
         <input
           ref={recipeInputRef}

@@ -20,6 +20,9 @@
 # production
 /build
 
+# material de lanzamiento (solo local, no se publica)
+/docs/
+
 # misc
 .DS_Store
 *.pem

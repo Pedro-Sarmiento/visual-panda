@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Visual Panda — pandas for everyone",
+  title: "Visual Panda — pandas sin escribir código",
   description:
-    "Drag in a CSV, clean and transform it with real pandas running in your browser, and download the result. No code required, no data uploaded.",
+    "Arrastra un CSV, límpialo y transfórmalo con pandas de verdad ejecutándose en tu navegador, y descarga el resultado. Sin código y sin subir tus datos a ningún servidor.",
 };
 
 export default function RootLayout({
@@ -25,7 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="es"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >

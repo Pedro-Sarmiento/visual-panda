@@ -38,9 +38,11 @@ export default function DataTable({ data, onQuickOp }: Props) {
   }, [expanded]);
 
   // Si cambian los datos (nuevo paso), lo expandido ya no existe.
-  useEffect(() => {
+  const [prevData, setPrevData] = useState(data);
+  if (prevData !== data) {
+    setPrevData(data);
     setExpanded(null);
-  }, [data]);
+  }
 
   function startResize(e: React.MouseEvent, column: string) {
     e.preventDefault();
@@ -111,8 +113,8 @@ export default function DataTable({ data, onQuickOp }: Props) {
                             [
                               { label: "↑ Ordenar ascendente", op: { kind: "sort", column: c, ascending: true } },
                               { label: "↓ Ordenar descendente", op: { kind: "sort", column: c, ascending: false } },
-                              { label: "🔢 Contar valores", op: { kind: "valueCounts", column: c } },
-                              { label: "🗑️ Eliminar columna", op: { kind: "drop", columns: [c] } },
+                              { label: "Contar valores", op: { kind: "valueCounts", column: c } },
+                              { label: "Eliminar columna", op: { kind: "drop", columns: [c] } },
                             ] as { label: string; op: Operation }[]
                           ).map((item) => (
                             <button

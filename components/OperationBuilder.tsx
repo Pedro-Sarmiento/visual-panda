@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { confirmLargeFile } from "@/lib/files";
 import type {
   AggFunc,
   Arith,
@@ -26,29 +27,29 @@ type Props = {
 };
 
 const OP_KINDS = [
-  { value: "filter", label: "🔍 Filtrar filas", hint: "Quédate solo con las filas que te interesan" },
-  { value: "sort", label: "↕️ Ordenar", hint: "Ordena las filas por una columna" },
-  { value: "groupby", label: "📊 Agrupar y resumir", hint: "Totales, medias o recuentos por grupo" },
-  { value: "pivot", label: "🔁 Tabla dinámica", hint: "Cruza dos columnas, como en Excel" },
-  { value: "valueCounts", label: "🔢 Contar valores", hint: "¿Cuántas veces aparece cada valor?" },
-  { value: "merge", label: "🔗 Cruzar con otro archivo", hint: "Como un BUSCARV: une por una columna común" },
-  { value: "select", label: "✂️ Conservar columnas", hint: "Elige qué columnas se quedan" },
-  { value: "drop", label: "🗑️ Eliminar columnas", hint: "Borra columnas que no necesitas" },
-  { value: "rename", label: "✏️ Renombrar columna", hint: "Dale un nombre mejor a una columna" },
-  { value: "dropna", label: "🧹 Quitar filas vacías", hint: "Elimina filas con valores que faltan" },
-  { value: "fillna", label: "🩹 Rellenar vacíos", hint: "Sustituye los valores que faltan" },
-  { value: "dropDuplicates", label: "♻️ Quitar duplicados", hint: "Elimina filas repetidas" },
-  { value: "compute", label: "🧮 Columna calculada", hint: "Operaciones matemáticas entre columnas" },
-  { value: "conditional", label: "🚦 Columna condicional", hint: 'Si se cumple algo → "A", si no → "B"' },
-  { value: "datepart", label: "📅 Extraer parte de fecha", hint: "Año, mes, día o día de la semana" },
-  { value: "convert", label: "🔄 Cambiar tipo", hint: "Texto, número, entero, fecha, verdadero/falso…" },
-  { value: "text", label: "🔤 Limpiar texto", hint: "Mayúsculas, minúsculas, espacios" },
-  { value: "replace", label: "🔀 Sustituir valores", hint: "Cambia un valor o un trozo de texto por otro" },
-  { value: "round", label: "🎯 Redondear", hint: "Limita los decimales de una columna" },
-  { value: "running", label: "📈 Acumulado / diferencia", hint: "Suma acumulada, diferencia o % de cambio" },
-  { value: "concat", label: "🧷 Unir columnas de texto", hint: "Combina dos columnas en una" },
-  { value: "limit", label: "🔝 Primeras / últimas filas", hint: "head, tail o una muestra aleatoria" },
-  { value: "custom", label: "🐍 Código pandas propio", hint: "Modo experto: escribe tu propia línea" },
+  { value: "filter", label: "Filtrar filas", hint: "Quédate solo con las filas que te interesan" },
+  { value: "sort", label: "Ordenar", hint: "Ordena las filas por una columna" },
+  { value: "groupby", label: "Agrupar y resumir", hint: "Totales, medias o recuentos por grupo" },
+  { value: "pivot", label: "Tabla dinámica", hint: "Cruza dos columnas, como en Excel" },
+  { value: "valueCounts", label: "Contar valores", hint: "¿Cuántas veces aparece cada valor?" },
+  { value: "merge", label: "Cruzar con otro archivo", hint: "Como un BUSCARV: une por una columna común" },
+  { value: "select", label: "Conservar columnas", hint: "Elige qué columnas se quedan" },
+  { value: "drop", label: "Eliminar columnas", hint: "Borra columnas que no necesitas" },
+  { value: "rename", label: "Renombrar columna", hint: "Dale un nombre mejor a una columna" },
+  { value: "dropna", label: "Quitar filas vacías", hint: "Elimina filas con valores que faltan" },
+  { value: "fillna", label: "Rellenar vacíos", hint: "Sustituye los valores que faltan" },
+  { value: "dropDuplicates", label: "Quitar duplicados", hint: "Elimina filas repetidas" },
+  { value: "compute", label: "Columna calculada", hint: "Operaciones matemáticas entre columnas" },
+  { value: "conditional", label: "Columna condicional", hint: 'Si se cumple algo → "A", si no → "B"' },
+  { value: "datepart", label: "Extraer parte de fecha", hint: "Año, mes, día o día de la semana" },
+  { value: "convert", label: "Cambiar tipo", hint: "Texto, número, entero, fecha, verdadero/falso…" },
+  { value: "text", label: "Limpiar texto", hint: "Mayúsculas, minúsculas, espacios" },
+  { value: "replace", label: "Sustituir valores", hint: "Cambia un valor o un trozo de texto por otro" },
+  { value: "round", label: "Redondear", hint: "Limita los decimales de una columna" },
+  { value: "running", label: "Acumulado / diferencia", hint: "Suma acumulada, diferencia o % de cambio" },
+  { value: "concat", label: "Unir columnas de texto", hint: "Combina dos columnas en una" },
+  { value: "limit", label: "Primeras / últimas filas", hint: "head, tail o una muestra aleatoria" },
+  { value: "custom", label: "Código pandas propio", hint: "Modo experto: escribe tu propia línea" },
 ] as const;
 
 type Kind = (typeof OP_KINDS)[number]["value"];
@@ -392,6 +393,7 @@ export default function OperationBuilder({
 
   async function handleAuxFile(file: File | undefined) {
     if (!file) return;
+    if (!confirmLargeFile(file)) return;
     setAuxLoading(true);
     try {
       await onAddAuxFile(file);
@@ -595,7 +597,7 @@ export default function OperationBuilder({
                 disabled={auxLoading}
                 className="rounded-lg border border-dashed border-slate-700 px-3 py-2 text-xs text-slate-400 hover:border-emerald-500/60 hover:text-white"
               >
-                {auxLoading ? "Cargando…" : "📂 Añadir CSV o Excel…"}
+                {auxLoading ? "Cargando…" : "Añadir CSV o Excel…"}
               </button>
               <input
                 ref={auxInputRef}

@@ -6,6 +6,8 @@ Arrastra un CSV o un Excel, transforma tus datos con clics y descarga el resulta
 
 **Tus datos nunca salen de tu ordenador.** Todo se ejecuta en tu navegador gracias a [Pyodide](https://pyodide.org/) (CPython compilado a WebAssembly). No hay servidor, no hay subidas, no hay cuentas.
 
+![Mesa de trabajo de Visual Panda: tabla filtrada, panel de pasos y código pandas generado](.github/captura.png)
+
 ## Qué puedes hacer
 
 | Categoría | Operaciones |
@@ -27,14 +29,25 @@ Además:
 - Clic en cualquier celda para expandirla; arrastra el borde de las cabeceras para ensanchar columnas.
 - Exporta a CSV o Excel con el nombre que elijas.
 
-## Empezar
+## Cómo ejecutarlo
+
+Requisitos: Node.js 20 o superior y conexión a internet (el runtime de Python se descarga de CDN la primera vez).
 
 ```bash
+git clone https://github.com/TU_USUARIO/visual-panda.git
+cd visual-panda
 npm install
 npm run dev
 ```
 
-Abre [http://localhost:3000](http://localhost:3000) y arrastra tu archivo (o usa los datos de ejemplo).
+Abre [http://localhost:3000](http://localhost:3000) y arrastra tu archivo (o usa los datos de ejemplo). No hay variables de entorno ni servicios que configurar.
+
+Para la versión de producción:
+
+```bash
+npm run build
+npm start
+```
 
 La primera carga descarga el runtime de Python (unos 15 MB) desde CDN; después queda cacheado.
 
@@ -44,7 +57,7 @@ La primera carga descarga el runtime de Python (unos 15 MB) desde CDN; después 
 npm test
 ```
 
-~90 tests (Vitest + React Testing Library) cubren la generación de código pandas, las recetas, los componentes de la interfaz y los casos límite (escapado de comillas, valores vacíos, tipos…).
+92 tests (Vitest + React Testing Library) cubren la generación de código pandas, las recetas, los componentes de la interfaz y los casos límite (escapado de comillas, valores vacíos, tipos…).
 
 ## Cómo funciona
 
@@ -54,6 +67,7 @@ UI (Next.js + React + Tailwind)
          └─ el pipeline completo se ejecuta en Pyodide (lib/pyodide.ts)
                └─ pandas corre en WebAssembly, dentro de tu navegador
 ```
+
 
 - Los archivos se escriben en el sistema de ficheros virtual de Pyodide, así el código mostrado (`pd.read_csv("tu_archivo.csv")`) es exactamente el que se ejecuta.
 - Excel se lee y se escribe con `openpyxl`, instalado bajo demanda desde PyPI vía micropip.
@@ -68,7 +82,7 @@ UI (Next.js + React + Tailwind)
 
 ## Stack
 
-Next.js 16 · React 19 · Tailwind CSS 4 · Pyodide 0.26 (pandas + numpy + openpyxl) · Recharts · Vitest
+Next.js 16 · React 19 · Tailwind CSS 4 · Pyodide 0.26 (pandas + numpy + openpyxl) · Recharts · Lenis · Vitest
 
 ## Licencia
 

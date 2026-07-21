@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 type Props = {
   title: string;
@@ -18,7 +19,9 @@ export default function Modal({ title, onClose, children, wide }: Props) {
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  return (
+  // Portal al body: la página vive dentro de un contenedor con transform
+  // (la transición de deslizamiento) y eso rompería position: fixed.
+  return createPortal(
     <div
       className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       onClick={onClose}
@@ -47,6 +50,7 @@ export default function Modal({ title, onClose, children, wide }: Props) {
         </div>
         <div className="min-h-0 flex-1 overflow-auto p-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

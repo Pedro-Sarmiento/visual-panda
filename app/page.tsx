@@ -10,6 +10,7 @@ import OperationBuilder, { type AuxFileInfo } from "@/components/OperationBuilde
 import PipelinePanel from "@/components/PipelinePanel";
 import StatsTable from "@/components/StatsTable";
 import { csvHeaders } from "@/lib/csv";
+import { useLenis } from "@/lib/useLenis";
 import {
   opToCode,
   parseRecipe,
@@ -55,6 +56,12 @@ export default function Home() {
   const [downloadAsk, setDownloadAsk] = useState<"csv" | "xlsx" | null>(null);
   const [downloadName, setDownloadName] = useState("");
   const runId = useRef(0);
+  // Mantiene la vista de trabajo montada mientras se desliza de vuelta al inicio.
+  const [lingering, setLingering] = useState<SourceFile | null>(null);
+  const lingerTimer = useRef<number | null>(null);
+  // Scroll suave (Lenis) en el panel lateral de pasos.
+  const asideRef = useRef<HTMLElement>(null);
+  useLenis(asideRef, Boolean(file ?? lingering));
 
   // Precalienta el motor de Python para que esté listo cuando llegue el archivo.
   useEffect(() => {
@@ -89,6 +96,11 @@ export default function Home() {
 
   const loadFile = useCallback(
     async (src: SourceFile) => {
+      if (lingerTimer.current) {
+        window.clearTimeout(lingerTimer.current);
+        lingerTimer.current = null;
+      }
+      setLingering(null);
       setFile(src);
       setSteps([]);
       setPreview(null);
@@ -212,14 +224,21 @@ export default function Home() {
 
   function reset() {
     runId.current++;
+    setLingering(file);
     setFile(null);
-    setSteps([]);
-    setPreview(null);
-    setError(null);
-    setFailedStepId(null);
-    setEditingStepId(null);
-    setStats(null);
     setBusy(false);
+    setStats(null);
+    setDownloadAsk(null);
+    // El estado de la mesa de trabajo se limpia cuando termina el deslizamiento.
+    lingerTimer.current = window.setTimeout(() => {
+      lingerTimer.current = null;
+      setLingering(null);
+      setSteps([]);
+      setPreview(null);
+      setError(null);
+      setFailedStepId(null);
+      setEditingStepId(null);
+    }, 550);
   }
 
   const editingStep = steps.find((s) => s.id === editingStepId);
@@ -227,33 +246,38 @@ export default function Home() {
   const headerBtn =
     "rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 transition-colors hover:border-slate-500 hover:text-white disabled:opacity-40";
 
-  if (!file) {
-    return (
-      <main className="flex flex-1 flex-col">
-        <DropZone
-          onFile={loadFile}
-          onSample={() => loadFile({ name: SAMPLE_NAME, data: SAMPLE_CSV })}
-          pyStatus={pyStatus}
-        />
-        {error && (
-          <p className="pb-8 text-center text-sm text-rose-400">
-            No se pudo leer el archivo: {error}
-          </p>
-        )}
-      </main>
-    );
-  }
+  const activeFile = file ?? lingering;
 
   return (
-    <main className="flex h-dvh flex-col">
+    <main className="h-dvh overflow-hidden">
+      <div
+        className={`flex h-full w-[200%] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          file ? "-translate-x-1/2" : ""
+        }`}
+      >
+        {/* Pantalla de inicio (carril izquierdo) */}
+        <div className="flex h-full w-1/2 flex-col overflow-y-auto">
+          <DropZone
+            onFile={loadFile}
+            onSample={() => loadFile({ name: SAMPLE_NAME, data: SAMPLE_CSV })}
+            pyStatus={pyStatus}
+          />
+          {error && !activeFile && (
+            <p className="pb-8 text-center text-sm text-rose-400">
+              No se pudo leer el archivo: {error}
+            </p>
+          )}
+        </div>
+
+        {/* Mesa de trabajo (carril derecho, entra empujando desde la derecha) */}
+        <div className="flex h-full w-1/2 flex-col">
+          {activeFile && (
+            <>
       <header className="flex items-center gap-3 border-b border-slate-800 bg-slate-950/80 px-4 py-3">
-        <span className="text-2xl" aria-hidden>
-          🐼
-        </span>
         <div className="min-w-0 flex-1">
           <h1 className="text-sm font-semibold text-white">Visual Panda</h1>
           <p className="truncate text-xs text-slate-400">
-            {file.name}
+            {activeFile.name}
             {preview && (
               <>
                 {" · "}
@@ -269,13 +293,13 @@ export default function Home() {
           </span>
         )}
         <button type="button" onClick={showStats} disabled={busy} className={headerBtn}>
-          📈 Estadísticas
+          Estadísticas
         </button>
         <button type="button" onClick={reset} className={headerBtn}>
           Nuevo archivo
         </button>
         <button type="button" onClick={() => askDownload("xlsx")} disabled={busy} className={headerBtn}>
-          ⬇ Excel
+          Excel
         </button>
         <button
           type="button"
@@ -283,12 +307,16 @@ export default function Home() {
           disabled={busy}
           className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-emerald-950 transition-colors hover:bg-emerald-400 disabled:bg-slate-700 disabled:text-slate-400"
         >
-          ⬇ Descargar CSV
+          Descargar CSV
         </button>
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <aside className="flex w-80 shrink-0 flex-col gap-5 overflow-y-auto border-r border-slate-800 bg-slate-950/50 p-4">
+        <aside
+          ref={asideRef}
+          className="w-80 shrink-0 overflow-y-auto border-r border-slate-800 bg-slate-950/50"
+        >
+          <div className="flex flex-col gap-5 p-4">
           <section>
             <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
               {editingStep ? "Editar paso" : "Añadir un paso"}
@@ -331,12 +359,12 @@ export default function Home() {
               onLoadRecipe={loadRecipe}
             />
           </section>
+          </div>
         </aside>
 
         <section className="flex min-w-0 flex-1 flex-col gap-3 p-4">
           {error && (
             <div className="flex items-start gap-2 rounded-lg border border-rose-500/50 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
-              <span aria-hidden>⚠️</span>
               <p>
                 pandas no pudo ejecutar ese paso:{" "}
                 <span className="font-mono text-xs">{error}</span> — la tabla muestra el último
@@ -356,8 +384,8 @@ export default function Home() {
             <div className="flex gap-1 border-b border-slate-800 px-2 pt-1.5">
               {(
                 [
-                  { id: "code", label: "🐍 Código pandas" },
-                  { id: "chart", label: "📊 Gráfico" },
+                  { id: "code", label: "Código pandas" },
+                  { id: "chart", label: "Gráfico" },
                 ] as const
               ).map((tab) => (
                 <button
@@ -375,12 +403,16 @@ export default function Home() {
               ))}
             </div>
             {bottomTab === "code" ? (
-              <CodePanel steps={steps} fileName={file.name} />
+              <CodePanel steps={steps} fileName={activeFile.name} />
             ) : preview ? (
               <ChartPanel data={preview} />
             ) : null}
           </div>
         </section>
+      </div>
+            </>
+          )}
+        </div>
       </div>
 
       {stats && (

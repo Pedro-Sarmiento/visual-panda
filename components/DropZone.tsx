@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { confirmLargeFile } from "@/lib/files";
 import type { SourceFile } from "@/lib/pyodide";
 
 type Props = {
@@ -28,15 +29,30 @@ export default function DropZone({ onFile, onSample, pyStatus }: Props) {
       setReadError("Ese archivo no parece un CSV ni un Excel. Suelta un .csv, .xlsx o .xls.");
       return;
     }
+    if (!confirmLargeFile(file)) return;
     setReadError(null);
     onFile(await fileToSource(file));
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 p-8">
+    <div
+      className="flex flex-1 flex-col items-center justify-center gap-6 p-8"
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+        setDragging(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        handleFiles(e.dataTransfer.files);
+      }}
+    >
       <div className="text-center">
-        <div className="text-6xl">🐼</div>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white">Visual Panda</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-white">Visual Panda</h1>
         <p className="mt-2 max-w-md text-balance text-slate-400">
           Limpia, filtra y transforma tus datos con{" "}
           <span className="font-mono text-emerald-400">pandas</span> de verdad — sin escribir
@@ -47,16 +63,6 @@ export default function DropZone({ onFile, onSample, pyStatus }: Props) {
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          handleFiles(e.dataTransfer.files);
-        }}
         className={`flex w-full max-w-xl cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-10 py-14 transition-colors ${
           dragging
             ? "border-emerald-400 bg-emerald-400/10"
@@ -95,12 +101,12 @@ export default function DropZone({ onFile, onSample, pyStatus }: Props) {
         onClick={onSample}
         className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 transition-colors hover:border-emerald-500/60 hover:text-white"
       >
-        ✨ ¿No tienes un archivo a mano? Prueba con datos de ejemplo
+        ¿No tienes un archivo a mano? Prueba con datos de ejemplo
       </button>
 
       <p className="text-xs text-slate-500">
         {pyStatus === "loading" && "Preparando el motor de Python en segundo plano…"}
-        {pyStatus === "ready" && "Motor de Python listo ✓"}
+        {pyStatus === "ready" && "Motor de Python listo"}
         {pyStatus === "error" &&
           "No se pudo cargar el motor de Python — revisa tu conexión y recarga la página."}
       </p>
